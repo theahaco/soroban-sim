@@ -72,7 +72,7 @@ fn snapshot_at(dir: &Path, protocol: u32) -> String {
     });
     let fork = ForkPoint { ledger_seq: FORK_LEDGER, close_time: 1_800_000_000, protocol_version: protocol, base_reserve: 5_000_000, base_fee: 100 };
     let name = format!("p{protocol}.snapshot.json");
-    SnapshotFile::new(TESTNET_PASSPHRASE, &fork, &entries).unwrap().save(&dir.join(&name)).unwrap();
+    SnapshotFile::new(TESTNET_PASSPHRASE, &fork, None, &entries).unwrap().save(&dir.join(&name)).unwrap();
     name
 }
 

@@ -76,6 +76,10 @@ pub struct SnapshotFork {
     pub protocol_version: u32,
     pub base_fee: u32,
     pub base_reserve: u32,
+    /// The base header's `maxTxSetSize`; absent: the header's, if the file
+    /// holds one, else no classic per-ledger limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_tx_set_size: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -141,7 +145,7 @@ fn entry_json(e: &StoredEntry) -> Result<SnapshotEntry> {
 
 impl SnapshotFile {
     /// A version-1 file: `entries` as the base at `fork`.
-    pub fn new(passphrase: &str, fork: &ForkPoint, entries: &[StoredEntry]) -> Result<Self> {
+    pub fn new(passphrase: &str, fork: &ForkPoint, max_tx_set_size: Option<u32>, entries: &[StoredEntry]) -> Result<Self> {
         let mut entries: Vec<SnapshotEntry> = entries.iter().map(entry_json).collect::<Result<_>>()?;
         entries.sort_by(|a, b| a.entry.cmp(&b.entry));
         Ok(Self {
@@ -153,6 +157,7 @@ impl SnapshotFile {
                 protocol_version: fork.protocol_version,
                 base_fee: fork.base_fee,
                 base_reserve: fork.base_reserve,
+                max_tx_set_size,
             },
             next: None,
             header: None,
@@ -208,6 +213,7 @@ impl SnapshotFile {
                 protocol_version: fork.protocol_version,
                 base_fee: fork.base_fee,
                 base_reserve: fork.base_reserve,
+                max_tx_set_size: session.options().max_tx_set_size,
             },
             next: Some(SnapshotNext { ledger: info.sequence_number, close_time: resume.next_close_time, wall_clock }),
             header: Some(B64.encode(header.to_xdr(Limits::none())?)),
@@ -231,7 +237,7 @@ impl SnapshotFile {
             base_reserve: header.base_reserve,
             base_fee: header.base_fee,
         };
-        let mut s = Self::new(passphrase, &fork, entries)?;
+        let mut s = Self::new(passphrase, &fork, Some(header.max_tx_set_size), entries)?;
         s.format = SNAPSHOT_FORMAT_V2.into();
         s.header = Some(B64.encode(header.to_xdr(Limits::none())?));
         s.unread = Some(Unread::Absent);
@@ -324,6 +330,17 @@ impl SnapshotFile {
 
     pub fn ledger_header(&self) -> Result<Option<LedgerHeader>> {
         self.header.as_deref().map(|h| LedgerHeader::from_xdr(B64.decode(h)?, Limits::none()).context("header is not LedgerHeader XDR")).transpose()
+    }
+
+    /// The base's `maxTxSetSize`: the fork's, else the header's, else none
+    /// (no classic per-ledger limit). A header's 0 is none: a session with
+    /// no limit writes 0 into the header it exports, and no network closes
+    /// ledgers with room for no transaction.
+    pub fn max_tx_set_size(&self) -> Result<Option<u32>> {
+        Ok(match self.fork.max_tx_set_size {
+            Some(size) => Some(size),
+            None => self.ledger_header()?.map(|h| h.max_tx_set_size).filter(|&size| size > 0),
+        })
     }
 
     pub fn present(&self) -> Result<Vec<StoredEntry>> {

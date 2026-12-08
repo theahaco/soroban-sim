@@ -206,7 +206,7 @@ impl Facade {
         if self.saved_reads == Some(reads) {
             return Ok(());
         }
-        SnapshotFile::new(self.inner.passphrase(), session.fork_point(), &session.ledger().base_entries())?.save(path)?;
+        SnapshotFile::new(self.inner.passphrase(), session.fork_point(), session.options().max_tx_set_size, &session.ledger().base_entries())?.save(path)?;
         self.saved_reads = Some(reads);
         Ok(())
     }
