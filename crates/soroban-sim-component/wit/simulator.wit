@@ -182,9 +182,47 @@ world simulator {
         trace-unavailable(trace-fallback),
     }
 
+    // The ledger a checked call runs against.
+    record check-ledger {
+        protocol-version: u32,              // must be this component's host protocol
+        sequence-number: u32,               // signature expirations and TTLs are judged against it
+        close-time: u64,
+        base-reserve: u32,                  // stroops, from the ledger header
+        entries: list<ledger-entry>,        // present entries (incl. the ConfigSetting entries)
+        known-absent-keys: list<list<u8>>,  // LedgerKey XDR proven absent
+    }
+
+    record check-request {
+        network-passphrase: string,
+        transaction-xdr: list<u8>,          // stellar-xdr TransactionEnvelope: one InvokeHostFunction op and its signed auth
+        ledger: check-ledger,
+    }
+
+    variant check-outcome {
+        accepted,                           // the call succeeded and the run consumed every supplied entry's nonce: each was verified by the host or the account's __check_auth, and none was rolled back
+        refused(string),                    // the host or a contract refused (the error and its diagnostics), or "unused-authorization-entry: ..." for a call that succeeded without consuming a supplied entry's nonce
+        needs-state(list<list<u8>>),        // LedgerKey XDR the call read that the ledger neither held nor listed absent
+    }
+
     export simulate: func(request: request) -> result<outcome, string>;
     export simulate-transaction: func(request: transaction-request) -> result<outcome, string>;
     export simulate-trace: func(request: request) -> result<trace-outcome, string>;
     export run-fixture: func() -> result<list<u8>, string>;
+    // Run the transaction's contract call with its signed authorization
+    // entries in enforcing mode; nothing is submitted. The envelope's own
+    // signatures are not checked, so an entry with source-account
+    // credentials is refused. The host consumes an entry's nonce when it
+    // authenticates the entry, and rolls it back with the call the
+    // authentication failed in. So accepted means the call succeeded and
+    // the run consumed every supplied entry's nonce: each entry was
+    // verified by the host or the account's __check_auth, and none was
+    // rolled back. An entry no require_auth asked for, one whose failed
+    // authentication a contract caught with try_call, and the second of
+    // two entries sharing an address and nonce are refused as
+    // "unused-authorization-entry". As on the network, an entry may sign
+    // sub-invocations the call does not use. Err: the request cannot be
+    // checked (bad XDR, not exactly one InvokeHostFunction op, another
+    // protocol).
+    export check-authorization: func(request: check-request) -> result<check-outcome, string>;
     export network-session;
 }

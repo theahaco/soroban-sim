@@ -11,7 +11,7 @@ autoexamples = false
 autotests = false
 autobenches = false
 
-# The sources, WIT and parity captures are soroban-sim-component's
+# The sources, WIT, parity captures and fixture contracts are soroban-sim-component's
 # (scripts/sync-protocol-twins.py). Their unit tests run here against
 # protocol 30.
 [lib]

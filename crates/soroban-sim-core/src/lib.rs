@@ -21,9 +21,11 @@ use soroban_simulation::simulation::{
 use soroban_simulation::NetworkConfig;
 use std::rc::Rc;
 
+mod check;
 pub mod session;
 mod snapshot;
 mod trace;
+pub use check::*;
 pub use snapshot::*;
 pub use trace::*;
 

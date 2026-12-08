@@ -12,7 +12,8 @@
 //! contract; `Delegated(address)` signers are forwarded to the host through
 //! CAP-71 delegation. A single context rule (id 0) covers every context, and
 //! it can carry a `valid_until` ledger, past which auth fails with OZ's
-//! `UnvalidatedContext` (3002).
+//! `UnvalidatedContext` (3002). `execute` is shaped like Perch's: the account
+//! authorizes a call it then makes as the invoker.
 #![no_std]
 
 use soroban_sdk::{
@@ -20,7 +21,7 @@ use soroban_sdk::{
     contract, contractclient, contracterror, contractimpl, contracttype,
     crypto::Hash,
     xdr::ToXdr,
-    Address, Bytes, Env, Map, Vec,
+    Address, Bytes, Env, Map, Symbol, Val, Vec,
 };
 
 const ADDR_DOMAIN: &[u8] = b"perch/account/auth-addr-v1";
@@ -80,6 +81,13 @@ impl SmartAccount {
     pub fn guarded(env: Env, x: u32) -> u32 {
         env.current_contract_address().require_auth();
         x
+    }
+
+    /// Requires this account's own authorization of this exact call, then
+    /// calls `target_fn` on `target` with this account as the invoker.
+    pub fn execute(env: Env, target: Address, target_fn: Symbol, target_args: Vec<Val>) -> Val {
+        env.current_contract_address().require_auth();
+        env.invoke_contract::<Val>(&target, &target_fn, target_args)
     }
 }
 

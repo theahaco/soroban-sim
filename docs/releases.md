@@ -145,8 +145,8 @@ consumer; the release dependency-graph check rejects that configuration.
 `soroban-sim-core-p30`, `soroban-sim-facade-p30` and `soroban-sim-cli-p30` let
 the `soroban-sim` binary link the protocol-30 host beside the protocol-29 one.
 `soroban-sim-component-p30` is the WASI component built against that host, for
-browsers on protocol-30 networks; it also copies the component's WIT and parity
-captures.
+browsers on protocol-30 networks; it also copies the component's WIT, parity
+captures and fixture contracts.
 Their `src/` (and core's `include_bytes!` fixture contracts) are byte copies of
 the protocol-29 crates, written by `scripts/sync-protocol-twins.py`; only their
 manifests differ, pinning the 30.0.0 host, simulation and XDR crates under the

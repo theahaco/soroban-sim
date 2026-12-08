@@ -3,6 +3,7 @@ wit_bindgen::generate!({
     world: "simulator",
 });
 
+mod check;
 mod session;
 
 use soroban_env_host::xdr::{
@@ -43,6 +44,10 @@ impl Guest for Component {
 
     fn simulate_trace(request: Request) -> Result<TraceOutcome, String> {
         simulate_trace_request(request).map_err(|e| e.to_string())
+    }
+
+    fn check_authorization(request: CheckRequest) -> Result<CheckOutcome, String> {
+        check::check_authorization(request).map_err(|e| format!("{e:#}"))
     }
 }
 

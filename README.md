@@ -206,9 +206,11 @@ Measured on macOS arm64, Rust 1.97.1, Wasmtime 48.0.0, Chromium 151.
   protocol 29, the live-workbench host's protocol (native-SAC from Testnet,
   custom-wasm `local-add-i32` from a local quickstart node), and match RPC's
   instructions and resource fee exactly.
-- The single-call simulation API records auth rather than enforcing it against
-  a supplied auth tree. The network-session engine (below) enforces and
-  verifies every envelope and auth signature.
+- `simulate` and `simulate-transaction` record auth rather than enforcing it
+  against a supplied auth tree. `check-authorization` runs one call with its
+  signed entries in enforcing mode and answers accepted, refused or
+  needs-state, but does not verify envelope signatures. The network-session
+  engine (below) enforces and verifies every envelope and auth signature.
 
 Now implemented (previously listed as gaps): full network-config encoding
 (explicit + `FromLedgerEntries`), missing-state / present-absent-unknown state

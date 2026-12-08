@@ -33,7 +33,28 @@ Individual contracts stay normal Soroban core Wasm. The host loads contract code
 - `run-fixture() -> result<list<u8>, string>` for Milestone 0 proof.
 - `simulate(request) -> result<outcome, string>` for host-function simulation.
 - `simulate-transaction` and `simulate-trace`, the envelope and trace variants.
+- `check-authorization(check-request) -> result<check-outcome, string>`: the typed enforcing check (below).
 - the `network-session` interface: a `session` resource over a forked ledger that answers JSON-RPC and returns `needs-state` for base entries the caller has not provided ([`docs/browser-session.md`](browser-session.md)).
+
+### The typed enforcing check
+
+`check-authorization` takes a network passphrase, a `TransactionEnvelope` with exactly one `InvokeHostFunction` operation and its signed authorization entries, and the ledger to run against: protocol version, sequence number, close time, base reserve, present entries (with the network's `ConfigSetting` entries) and keys known to be absent. It runs the call in enforcing mode, so an entry a `require_auth` asks for has its signature checked by the host or by the account's own `__check_auth`, its expiration against the sequence number and its nonce against the ledger. Nothing is submitted and nothing stands in for a verifier. The host ignores an entry no `require_auth` asks for, and a contract can catch a failed authorization with `try_call` and still succeed, so success alone does not say an entry was verified. Its nonce does: the host consumes an entry's nonce when it authenticates the entry, and rolls that back with the call the authentication failed in. The answer is one of:
+
+- `accepted`: the call succeeded and the run consumed every supplied entry's nonce, so each entry was verified by the host or by the account's own `__check_auth`, and none was rolled back;
+- `refused(reason)`: the host's error, then each error the host or a contract reported on the way (`C…: Contract(1)`, `C…: WasmVm(InvalidAction): VM call trapped … verify`, `Auth(InvalidAction): Unauthorized function call for address C…`); or, for a call that succeeded without consuming a supplied entry's nonce, `unused-authorization-entry: the run did not consume the nonce of the entry of C… authorizing C….execute …`, naming the entry's address and root function, then any errors the run reported;
+- `needs-state(keys)`: the call read keys the ledger neither held nor listed as absent. Fetch them and check again, as with `simulate`.
+
+`Err` means the request cannot be checked: XDR that does not decode, an envelope that is not one `InvokeHostFunction` operation (fee-bump and v0 envelopes included), a muxed source, or a ledger at a protocol other than the component's host. An entry with source-account credentials is refused without running: the envelope's signatures authorize it, and the check does not verify those.
+
+The run consumes the nonce of an entry it verified, whoever asked for it: an account's own entry, an entry for a delegated or G-address signer that an account's `__check_auth` asks for, or several entries for one address. It does not consume, and the check refuses as `unused-authorization-entry`:
+
+- an entry no `require_auth` asked for;
+- an entry whose authentication failed in a call a contract caught with `try_call`;
+- the second of two entries that share an address and a nonce, since the host can consume only one of them.
+
+The decision reads the run's ledger changes, not its diagnostics, which a contract can exhaust. Accepted says every entry was verified, not that the call used every sub-invocation an entry signs: as on the network, the host accepts a signed tree that authorizes more than the call asks for.
+
+The caller supplies everything the call reads. To check an account's authorization of a call on a contract that exists on no network, put that contract's code and an instance entry at its address in `entries`; list the entry's nonce key (a temporary `ContractData` key `LedgerKeyNonce`) as absent to say it is unused. `crates/soroban-sim-component/src/check.rs` tests exactly this: a smart account whose passkey authorizes its own `execute` of a call on a do-nothing target, under both hosts.
 
 The request carries XDR bytes for host function, source account, and ledger entries. Ledger context is a small WIT record because `LedgerInfo` is host-side context, not Stellar XDR.
 
