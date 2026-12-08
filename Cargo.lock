@@ -2261,7 +2261,7 @@ dependencies = [
 
 [[package]]
 name = "soroban-sim-asset-errors"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "num-derive",
  "num-traits",
@@ -2270,7 +2270,7 @@ dependencies = [
 
 [[package]]
 name = "soroban-sim-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2293,7 +2293,7 @@ dependencies = [
 
 [[package]]
 name = "soroban-sim-cli-p30"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2315,7 +2315,7 @@ dependencies = [
 
 [[package]]
 name = "soroban-sim-component"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2328,7 +2328,7 @@ dependencies = [
 
 [[package]]
 name = "soroban-sim-component-p30"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2341,7 +2341,7 @@ dependencies = [
 
 [[package]]
 name = "soroban-sim-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2358,7 +2358,7 @@ dependencies = [
 
 [[package]]
 name = "soroban-sim-core-p30"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2374,7 +2374,7 @@ dependencies = [
 
 [[package]]
 name = "soroban-sim-facade"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2389,7 +2389,7 @@ dependencies = [
 
 [[package]]
 name = "soroban-sim-facade-p30"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2441,7 +2441,7 @@ dependencies = [
 
 [[package]]
 name = "soroban-sim-preview"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "serde_json",
