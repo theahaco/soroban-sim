@@ -70,8 +70,10 @@ host, so the one `soroban-sim` binary runs both protocols and the protocol-30
 component builds for `wasm32-wasip2` from `soroban-sim-component-p30`. `soroban-sim-host` (29.0.2) is the isolated
 upstream application host used for exact native metering; its
 [`UPSTREAM.json`](crates/soroban-sim-host/UPSTREAM.json) records which
-`soroban-env-host` release it copies. The TypeScript package
-`@theahaco/soroban-sim` (`packages/soroban-sim`) is not published to npm yet.
+`soroban-env-host` release it copies. The browser package
+`@theahaco/soroban-sim` (`packages/soroban-sim`) carries both components, one
+per host protocol; the release workflow publishes it to npm with each
+`soroban-sim-component` release once the `NPM_TOKEN` secret is set.
 See [Publishing and release maintenance](docs/releases.md) for how releases are
 cut, verified and recovered.
 
@@ -206,9 +208,11 @@ Measured on macOS arm64, Rust 1.97.1, Wasmtime 48.0.0, Chromium 151.
   protocol 29, the live-workbench host's protocol (native-SAC from Testnet,
   custom-wasm `local-add-i32` from a local quickstart node), and match RPC's
   instructions and resource fee exactly.
-- The single-call simulation API records auth rather than enforcing it against
-  a supplied auth tree. The network-session engine (below) enforces and
-  verifies every envelope and auth signature.
+- `simulate` and `simulate-transaction` record auth rather than enforcing it
+  against a supplied auth tree. `check-authorization` runs one call with its
+  signed entries in enforcing mode and answers accepted, refused or
+  needs-state, but does not verify envelope signatures. The network-session
+  engine (below) enforces and verifies every envelope and auth signature.
 
 Now implemented (previously listed as gaps): full network-config encoding
 (explicit + `FromLedgerEntries`), missing-state / present-absent-unknown state

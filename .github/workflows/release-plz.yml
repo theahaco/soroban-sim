@@ -26,6 +26,8 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
+    outputs:
+      component-version: ${{ steps.component.outputs.version }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -47,6 +49,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+      # The npm browser package follows soroban-sim-component's version.
+      - name: Find a soroban-sim-component release for npm
+        id: component
+        env:
+          RELEASES: ${{ steps.release.outputs.releases }}
+        run: |
+          version=$(jq -r '[.[]? | select(.package_name == "soroban-sim-component") | .version][0] // empty' <<<"${RELEASES:-[]}")
+          if [ -n "$version" ] && ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Unexpected soroban-sim-component version: $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       # GITHUB_TOKEN-created tag pushes do not trigger other workflows.
       - name: Dispatch CLI binaries for the published tag
         env:
@@ -60,3 +74,64 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  # Publish @theahaco/soroban-sim (both components, from the tested commit)
+  # when soroban-sim-component was released. Without the NPM_TOKEN secret it
+  # warns and publishes nothing; re-run this job alone once the secret exists.
+  # A version npm already has is skipped.
+  npm:
+    needs: release
+    if: ${{ !cancelled() && needs.release.outputs.component-version != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.release.outputs.component-version }}
+    steps:
+      - name: Check for the npm token and an existing version
+        id: plan
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::warning::NPM_TOKEN is not set: @theahaco/soroban-sim@$VERSION was not published"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif npm view "@theahaco/soroban-sim@$VERSION" version >/dev/null 2>&1; then
+            echo "@theahaco/soroban-sim@$VERSION is already on npm"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v6
+        if: steps.plan.outputs.publish == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+        if: steps.plan.outputs.publish == 'true'
+        with:
+          targets: wasm32-wasip2
+      - uses: actions/setup-node@v4
+        if: steps.plan.outputs.publish == 'true'
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: pnpm/action-setup@v4
+        if: steps.plan.outputs.publish == 'true'
+        with:
+          version: 11.11.0
+          run_install: false
+      - name: Build and check the package
+        if: steps.plan.outputs.publish == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          npm pkg set version="$VERSION" --prefix packages/soroban-sim
+          pnpm --filter @theahaco/soroban-sim build
+          pnpm --filter @theahaco/soroban-sim check:packed
+      - name: Publish to npm
+        if: steps.plan.outputs.publish == 'true'
+        working-directory: packages/soroban-sim
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: pnpm publish --access public --provenance --no-git-checks

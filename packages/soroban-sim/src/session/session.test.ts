@@ -243,7 +243,7 @@ describe("RpcBaseLedger", () => {
 });
 
 /** LedgerHeader XDR with one upgrade and a signed StellarValue. */
-function headerXdr(): Uint8Array {
+function headerXdr(valueType = 1): Uint8Array {
   const parts: number[] = [];
   const u32 = (n: number) => parts.push((n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255);
   const u64 = (n: bigint) => {
@@ -258,11 +258,20 @@ function headerXdr(): Uint8Array {
   u32(1); // one upgrade
   u32(5); // opaque length 5, padded to 8
   bytes(8, 1);
-  u32(1); // STELLAR_VALUE_SIGNED
-  u32(0); // NodeID: PUBLIC_KEY_TYPE_ED25519
-  bytes(32);
-  u32(64); // signature
-  bytes(64);
+  u32(valueType); // StellarValue extension arm
+  // Each arm's fields before its LedgerCloseValueSignature (none for BASIC).
+  if (valueType === 2) bytes(32 + 32 + 4, 7); // txSetHash, previousLedgerHash, previousLedgerVersion
+  if (valueType === 3) u64(1_792_531_097_250n); // closeTimeMs
+  if (valueType === 4) {
+    u64(1_792_531_097_250n);
+    bytes(32 + 32 + 4, 7);
+  }
+  if (valueType !== 0) {
+    u32(0); // NodeID: PUBLIC_KEY_TYPE_ED25519
+    bytes(32, 9);
+    u32(64); // signature
+    bytes(64, 9);
+  }
   bytes(64); // txSetResultHash, bucketListHash
   u32(5_301_502); // ledgerSeq
   u64(1n); // totalCoins
@@ -278,14 +287,19 @@ function headerXdr(): Uint8Array {
 }
 
 describe("fork point", () => {
-  it("reads the fork fields out of a LedgerHeader", () => {
-    expect(parseLedgerHeader(headerXdr())).toEqual({
+  // 0 BASIC, 1 SIGNED, 2 EMPTY_TX_SET, 3 SIGNED_MS (Testnet on protocol 30), 4 EMPTY_TX_SET_MS.
+  it.each([0, 1, 2, 3, 4])("reads the fork fields out of a LedgerHeader with StellarValue extension %i", (valueType) => {
+    expect(parseLedgerHeader(headerXdr(valueType))).toEqual({
       ledgerVersion: 29,
       closeTime: 1_792_531_097n,
       ledgerSeq: 5_301_502,
       baseFee: 100,
       baseReserve: 5_000_000,
     });
+  });
+
+  it("refuses a StellarValue extension it does not know", () => {
+    expect(() => parseLedgerHeader(headerXdr(5))).toThrow(/unknown StellarValue extension 5/);
   });
 
   it("forks the RPC's latest ledger and checks the passphrase", async () => {

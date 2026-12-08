@@ -1,11 +1,16 @@
-// Component boundary (jco-generated).
+// Component boundary (jco-generated), protocol 29. The protocol-30 build is
+// `@theahaco/soroban-sim/component/p30`, with the same exports.
 export {
+  checkAuthorization,
   runFixture,
   simulate,
   simulateTrace,
   simulateTransaction,
 } from "./generated/soroban-sim-component.js";
 export type {
+  CheckLedger,
+  CheckOutcome,
+  CheckRequest,
   LedgerContext,
   LedgerEntry,
   Outcome,

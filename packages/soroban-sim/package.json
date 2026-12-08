@@ -1,18 +1,54 @@
 {
   "name": "@theahaco/soroban-sim",
   "version": "0.1.0",
-  "private": true,
-  "description": "Portable Soroban transaction simulation spike",
+  "description": "Soroban simulation, enforcing authorization checks and forked network sessions in the browser, on the protocol-29 or protocol-30 host",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theahaco/soroban-sim.git",
+    "directory": "packages/soroban-sim"
+  },
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
     "./generated": "./src/generated/soroban-sim-component.js",
+    "./component": "./src/generated/soroban-sim-component.js",
+    "./component/p30": "./src/generated/p30/soroban-sim-component.js",
     "./browser": "./src/session/browser.ts"
   },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./component": {
+        "types": "./dist/generated/soroban-sim-component.d.ts",
+        "default": "./dist/generated/soroban-sim-component.js"
+      },
+      "./component/p30": {
+        "types": "./dist/generated/p30/soroban-sim-component.d.ts",
+        "default": "./dist/generated/p30/soroban-sim-component.js"
+      },
+      "./browser": {
+        "types": "./dist/session/browser.d.ts",
+        "default": "./dist/session/browser.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "check:packed": "node scripts/check-packed.mjs",
     "test": "vitest run",
     "check": "tsc --noEmit"
   },

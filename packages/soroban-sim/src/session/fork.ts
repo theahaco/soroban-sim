@@ -23,8 +23,9 @@ export interface LedgerHeaderFields {
 
 /**
  * Read the fork point fields out of LedgerHeader XDR without a full decoder:
- * `scpValue.upgrades` and its signed extension are the only variable-length
- * parts before `ledgerSeq`.
+ * `scpValue.upgrades` and its extension are the only variable-length parts
+ * before `ledgerSeq`. Protocol 30 added three extension arms; Testnet closes
+ * ledgers with `STELLAR_VALUE_SIGNED_MS`.
  */
 export function parseLedgerHeader(bytes: Uint8Array): LedgerHeaderFields {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -39,10 +40,31 @@ export function parseLedgerHeader(bytes: Uint8Array): LedgerHeaderFields {
   for (let i = 0; i < upgrades; i += 1) at += 4 + padded(u32(at));
   const valueType = u32(at);
   at += 4;
-  if (valueType === 1) {
-    // LedgerCloseValueSignature: NodeID (type + 32 bytes), Signature (opaque<64>).
+  // LedgerCloseValueSignature: NodeID (type + 32 bytes), Signature (opaque<64>).
+  const signature = () => {
     at += 4 + 32;
     at += 4 + padded(u32(at));
+  };
+  switch (valueType) {
+    case 0: // STELLAR_VALUE_BASIC
+      break;
+    case 1: // STELLAR_VALUE_SIGNED
+      signature();
+      break;
+    case 2: // STELLAR_VALUE_EMPTY_TX_SET: txSetHash, previousLedgerHash, previousLedgerVersion
+      at += 32 + 32 + 4;
+      signature();
+      break;
+    case 3: // STELLAR_VALUE_SIGNED_MS: closeTimeMs
+      at += 8;
+      signature();
+      break;
+    case 4: // STELLAR_VALUE_EMPTY_TX_SET_MS: closeTimeMs, then as EMPTY_TX_SET
+      at += 8 + 32 + 32 + 4;
+      signature();
+      break;
+    default:
+      throw new Error(`LedgerHeader has an unknown StellarValue extension ${valueType}`);
   }
   // txSetResultHash, bucketListHash.
   at += 64;

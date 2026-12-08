@@ -145,8 +145,8 @@ consumer; the release dependency-graph check rejects that configuration.
 `soroban-sim-core-p30`, `soroban-sim-facade-p30` and `soroban-sim-cli-p30` let
 the `soroban-sim` binary link the protocol-30 host beside the protocol-29 one.
 `soroban-sim-component-p30` is the WASI component built against that host, for
-browsers on protocol-30 networks; it also copies the component's WIT and parity
-captures.
+browsers on protocol-30 networks; it also copies the component's WIT, parity
+captures and fixture contracts.
 Their `src/` (and core's `include_bytes!` fixture contracts) are byte copies of
 the protocol-29 crates, written by `scripts/sync-protocol-twins.py`; only their
 manifests differ, pinning the 30.0.0 host, simulation and XDR crates under the
@@ -196,9 +196,44 @@ soroban-sim --help
 ```
 
 Also check the crates.io entries, intended owners, docs.rs builds and the
-release's checksums. Source publication does not automatically publish the npm
-package. The optional distribution of a prebuilt WASI component can be added
-independently; its Rust source package is included in this pipeline.
+release's checksums. The optional distribution of a prebuilt WASI component on
+its own can be added independently; its Rust source package is included in
+this pipeline.
+
+## The npm browser package
+
+`@theahaco/soroban-sim` (`packages/soroban-sim`) carries the protocol-29 and
+protocol-30 components, transpiled with Jco, and the TypeScript around them.
+Its version follows `soroban-sim-component`: when a release publishes that
+crate, the release workflow's `npm` job checks out the same tested commit, sets
+the package version to the crate's, runs `pnpm --filter @theahaco/soroban-sim
+build` and `check:packed`, and publishes with npm provenance.
+
+Publication needs one repository secret, which the workflow never creates:
+
+- **`NPM_TOKEN`**: an npm granular access token with **Read and write**
+  permission on the **`@theahaco`** scope (or on the `@theahaco/soroban-sim`
+  package once it exists) and **Bypass 2FA** enabled, so the workflow can
+  publish non-interactively. The npm account that creates it must be a member
+  of the `theahaco` npm organization with publish rights, since the package is
+  new.
+
+Until the secret exists, the job logs a warning and publishes nothing; the
+crates still publish. After adding the secret, re-run only the `npm` job of
+that release run: a single-job re-run keeps the release job's outputs, while
+re-running the whole workflow finds nothing newly released. A version already
+on npm is skipped. The CI job `npm-package` builds the package and runs
+`check:packed` on every push.
+
+To publish by hand (for example the first version), from the tested commit:
+
+```sh
+pnpm install --frozen-lockfile
+npm pkg set version=<component version> --prefix packages/soroban-sim
+pnpm --filter @theahaco/soroban-sim build
+pnpm --filter @theahaco/soroban-sim check:packed
+(cd packages/soroban-sim && pnpm publish --access public)
+```
 
 ## Recovery
 

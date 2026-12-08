@@ -50,8 +50,9 @@ def files():
                 yield source.read_bytes(), twin / "fixtures/contracts" / source.name
         if name == "soroban-sim-component":
             # `wit_bindgen::generate!` reads `wit/`; the unit tests read the
-            # parity captures. Both are package copies in the original crate.
-            for directory in ("wit", "fixtures/parity"):
+            # parity captures and fixture contracts. All are package copies in
+            # the original crate.
+            for directory in ("wit", "fixtures/parity", "fixtures/contracts"):
                 for source in sorted((crate / directory).rglob("*")):
                     if source.is_file():
                         yield source.read_bytes(), twin / source.relative_to(crate)

@@ -16,9 +16,8 @@ def assets():
         crate = ROOT / "crates" / f"soroban-sim-{name}"
         for source in sorted((ROOT / "fixtures/parity").glob("*.json")):
             yield source, crate / "fixtures/parity" / source.name
-        if name != "component":
-            for source in sorted((ROOT / "fixtures/contracts").glob("*.wasm")):
-                yield source, crate / "fixtures/contracts" / source.name
+        for source in sorted((ROOT / "fixtures/contracts").glob("*.wasm")):
+            yield source, crate / "fixtures/contracts" / source.name
         if name == "cli":
             for source in sorted((ROOT / "fixtures/replay").glob("*.json.gz")):
                 yield source, crate / "fixtures/replay" / source.name
